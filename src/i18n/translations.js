@@ -118,7 +118,7 @@ export const translations = {
 
     // ── Worker Accounts Modal ──
     worker_title: 'حسابات وفواتير الشيفت',
-    worker_subtitle: 'مراجعة الفواتير المحصلة وإجمالي الدخل',
+    worker_subtitle: 'فواتير اليوم وإجمالي الدخل (تتصفر تلقائياً الساعة 12 منتصف الليل)',
     worker_stat_total: 'إجمالي المحصل:',
     worker_stat_time: 'دخل الوقت:',
     worker_stat_orders: 'دخل الطلبات:',
@@ -330,7 +330,7 @@ export const translations = {
 
     // ── Worker Accounts Modal ──
     worker_title: 'Shift Invoices & Accounts',
-    worker_subtitle: 'Review collected invoices and total revenue',
+    worker_subtitle: 'Today\'s collected invoices and revenue (resets automatically at midnight)',
     worker_stat_total: 'Total Collected:',
     worker_stat_time: 'Time Revenue:',
     worker_stat_orders: 'Orders Revenue:',

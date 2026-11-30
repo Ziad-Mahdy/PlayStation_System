@@ -1,13 +1,29 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import useDevicesStore from '../../store/devicesStore';
 import useLanguageStore from '../../store/languageStore';
 import { formatTime } from './DeviceCard';
 import InvoiceModal from './InvoiceModal';
 
+const getTodayKey = (date = new Date()) =>
+  `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+
 export default function WorkerAccountsModal({ isOpen, onClose }) {
   const completedSessions = useDevicesStore((s) => s.completedSessions);
   const t = useLanguageStore((s) => s.t);
   const language = useLanguageStore((s) => s.language);
+
+  // مفتاح اليوم الحالي للتصفير التلقائي الساعة 12 منتصف الليل حتى لو الشاشة مفتوحة
+  const [todayKey, setTodayKey] = useState(() => getTodayKey());
+
+  useEffect(() => {
+    const checkDateRollover = () => {
+      const currentKey = getTodayKey();
+      setTodayKey((prev) => (prev !== currentKey ? currentKey : prev));
+    };
+
+    const interval = setInterval(checkDateRollover, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Pagination state (max 5 invoices per page)
   const [currentPage, setCurrentPage] = useState(1);
@@ -19,12 +35,21 @@ export default function WorkerAccountsModal({ isOpen, onClose }) {
   // Search filter
   const [searchQuery, setSearchQuery] = useState('');
 
+  // فواتير اليوم فقط (تتصفر تلقائياً الساعة 12 بليل مع الحفاظ على السجل القديم في تقارير الشهر)
+  const todayInvoices = useMemo(() => {
+    return completedSessions.filter((s) => {
+      const ts = Number(s.endTime || s.startTime);
+      if (!ts) return false;
+      return getTodayKey(new Date(ts)) === todayKey;
+    });
+  }, [completedSessions, todayKey]);
+
   // Total finances
   const totals = useMemo(() => {
     let revenue = 0;
     let time = 0;
     let orders = 0;
-    completedSessions.forEach((s) => {
+    todayInvoices.forEach((s) => {
       revenue += s.total || 0;
       time += s.timeCost || 0;
       orders += s.ordersCost || 0;
@@ -33,13 +58,15 @@ export default function WorkerAccountsModal({ isOpen, onClose }) {
       total: revenue.toFixed(2),
       time: time.toFixed(2),
       orders: orders.toFixed(2),
-      count: completedSessions.length,
+      count: todayInvoices.length,
     };
-  }, [completedSessions]);
+  }, [todayInvoices]);
 
   // Filtered invoices (sorted newest first)
   const filteredInvoices = useMemo(() => {
-    const list = [...completedSessions].reverse();
+    const list = [...todayInvoices].sort(
+      (a, b) => Number(b.endTime || b.startTime || 0) - Number(a.endTime || a.startTime || 0)
+    );
     if (!searchQuery.trim()) return list;
     const q = searchQuery.trim().toLowerCase();
     return list.filter((inv) =>
@@ -47,7 +74,7 @@ export default function WorkerAccountsModal({ isOpen, onClose }) {
       inv.customerName?.toLowerCase().includes(q) ||
       inv.deviceType?.toLowerCase().includes(q)
     );
-  }, [completedSessions, searchQuery]);
+  }, [todayInvoices, searchQuery]);
 
   // Pagination calculations
   const totalPages = Math.max(1, Math.ceil(filteredInvoices.length / ITEMS_PER_PAGE));
