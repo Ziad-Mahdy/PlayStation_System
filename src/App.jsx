@@ -74,12 +74,12 @@ export default function App() {
       useSubscriptionStore.getState().fetchSubscribers();
     });
 
-    // فحص دوري كل دقيقة لانتهاء صلاحية الكود
+    // فحص دوري كل 5 ثواني (fallback موثوق لو Realtime تأخر)
     const timer = setInterval(() => {
       if (useSubscriptionStore.getState().isClientLoggedIn) {
         checkAndUpdateCurrentClient();
       }
-    }, 60000);
+    }, 5000);
 
     return () => {
       if (devicesDebounceTimer) clearTimeout(devicesDebounceTimer);
