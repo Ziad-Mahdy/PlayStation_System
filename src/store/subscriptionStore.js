@@ -106,12 +106,22 @@ const useSubscriptionStore = create((set, get) => ({
 
     try {
       const fresh = await subscriptionService.fetchClientStatus(client.phone);
+
+      // ── لو المشترك اتحذف أو اتعلّق ──
       if (!fresh || fresh.is_suspended) {
         get().logoutClient();
         return;
       }
 
+      // ── لو الاشتراك انتهت صلاحيته ──
       if (fresh.expires_at && new Date() > new Date(fresh.expires_at)) {
+        get().logoutClient();
+        return;
+      }
+
+      // ── لو اتعمل فك ربط الجهاز (device_serial اتمسح من الأدمن) ──
+      // device_serial بقى null في الداتابيز = لازم يخرج ويربط من جديد
+      if (fresh.device_serial === null && client.device_serial !== null) {
         get().logoutClient();
         return;
       }
